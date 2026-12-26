@@ -1,0 +1,6 @@
+{
+  "name": "Mac Tensor",
+  "description": "MAC TENSOR — Symbolic and numerical mathematical problem-solving studio with structured visual editor, contextual operations, step-by-step breakdowns, interactive 2D/3D visualizations, and persistent SQLite history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

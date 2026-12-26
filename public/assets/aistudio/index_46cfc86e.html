@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mac Tensor</title>
+  <link rel="icon" type="image/x-icon" href="/static/logo.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #17181B;
+      --bg-panel: #202226;
+      --bg-surface: #25272C;
+      --bg-input: #1B1C20;
+      --bg-hover: #2C2F36;
+      --border: #303238;
+      --border-strong: #3F424A;
+      --text-main: #E8E9EC;
+      --text-secondary: #92959D;
+      --text-muted: #666971;
+      --accent: #1685F8;
+      --accent-hover: #0E70D6;
+      --accent-subtle: rgba(22, 133, 248, 0.14);
+      --success: #22C55E;
+      --success-subtle: rgba(34, 197, 94, 0.14);
+      --warning: #F59E0B;
+      --warning-subtle: rgba(245, 158, 11, 0.14);
+      --danger: #EF4444;
+      --danger-subtle: rgba(239, 68, 68, 0.14);
+      --cat-var-bg: rgba(56, 189, 248, 0.11);
+      --cat-var-border: rgba(56, 189, 248, 0.28);
+      --cat-var-text: #7DD3FC;
+      --cat-op-bg: rgba(52, 211, 153, 0.10);
+      --cat-op-border: rgba(52, 211, 153, 0.26);
+      --cat-op-text: #6EE7B7;
+      --cat-fn-bg: rgba(167, 139, 250, 0.11);
+      --cat-fn-border: rgba(167, 139, 250, 0.28);
+      --cat-fn-text: #C4B5FD;
+      --cat-trig-bg: rgba(244, 114, 182, 0.11);
+      --cat-trig-border: rgba(244, 114, 182, 0.28);
+      --cat-trig-text: #F9A8D4;
+      --cat-calc-bg: rgba(251, 191, 36, 0.11);
+      --cat-calc-border: rgba(251, 191, 36, 0.28);
+      --cat-calc-text: #FCD34D;
+      --header-height: 66px;
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-input);
+    }
+
+    html { color-scheme: dark; }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    button, input, select { font-family: inherit; color: var(--text-main); }
+
+    header {
+      height: var(--header-height);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: auto minmax(200px, 520px) auto;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      z-index: 20;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { height: 30px; width: auto; object-fit: contain; }
+    .brand-title { font-size: 16px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
+    .brand-subtitle { font-size: 12px; color: var(--text-secondary); line-height: 1.2; }
+
+    .header-center { display: flex; justify-content: center; align-items: center; min-width: 0; }
+    .header-algebraic-box {
+      display: flex; align-items: center; gap: 6px; width: 100%; max-width: 480px;
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px;
+      padding: 3px 8px; min-height: 28px;
+    }
+    .header-algebraic-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+      color: var(--accent); white-space: nowrap; flex-shrink: 0;
+    }
+    .header-meta-chip {
+      font-size: 9.5px; font-family: var(--font-mono); color: var(--cat-fn-text);
+      background: var(--cat-fn-bg); border: 1px solid var(--cat-fn-border);
+      padding: 0 5px; border-radius: 3px; white-space: nowrap; flex-shrink: 0;
+    }
+    .header-algebraic-value {
+      flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .header-algebraic-value.empty { color: var(--text-muted); font-weight: 400; }
+    .header-right { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      font-size: 12.5px; font-weight: 500; border-radius: 4px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 11px; background: var(--bg-surface); border: 1px solid var(--border);
+      color: var(--text-main); transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      outline: none;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-icon { width: 32px; height: 32px; padding: 0; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    .btn-compute {
+      height: 34px;
+      padding: 0 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      border-radius: 5px;
+      background: linear-gradient(125deg, #1685F8 0%, #6366F1 52%, #A855F7 100%);
+      box-shadow: 0 2px 12px rgba(99, 102, 241, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.18s ease, filter 0.15s ease;
+    }
+    .btn-compute:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.38);
+    }
+    .btn-compute:active:not(:disabled) { transform: scale(0.98); }
+    .btn-compute:disabled { opacity: 0.65; cursor: wait; }
+
+    .workspace {
+      display: flex; flex-direction: row; width: 100%;
+      min-height: calc(100vh - var(--header-height));
+      margin-top: var(--header-height); padding: 12px 14px; gap: 14px;
+      align-items: flex-start; position: relative; z-index: 1; background: var(--bg-main);
+    }
+    .tensor-main-area { flex: 1 1 auto; min-width: 320px; display: flex; flex-direction: column; }
+    .tensor-sidebar-right {
+      width: 32%; min-width: 330px; max-width: 520px; flex-shrink: 0;
+      display: flex; flex-direction: column; position: sticky;
+      top: calc(var(--header-height) + 12px);
+      max-height: calc(100vh - var(--header-height) - 24px); z-index: 10;
+    }
+
+    .studio-panel {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px;
+      display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+    }
+    .studio-panel-header {
+      min-height: 42px; background: var(--bg-surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .studio-panel-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .studio-panel-body {
+      padding: 14px; display: flex; flex-direction: column; gap: 14px;
+      min-height: 0; overflow-y: auto; overflow-x: hidden;
+    }
+    .tensor-main-area .studio-panel-body { overflow: visible; }
+    .tensor-main-footer {
+      display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px;
+      border-top: 1px solid var(--border); background: var(--bg-panel);
+    }
+    .panel-section { display: flex; flex-direction: column; gap: 10px; }
+    .section-heading {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+      color: var(--text-secondary); display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 4px; border-bottom: 1px solid var(--border);
+    }
+    .stat-card {
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .problem-badge {
+      font-size: 10.5px; font-weight: 600; color: var(--accent); background: var(--accent-subtle);
+      border: 1px solid rgba(22, 133, 248, 0.3); padding: 2px 8px; border-radius: 3px;
+    }
+
+    .editor-shell {
+      background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 6px;
+      padding: 12px 14px; display: flex; align-items: center; min-height: 112px; cursor: text;
+    }
+    .editor-shell:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(22, 133, 248, 0.2); }
+    .visual-canvas-editor {
+      font-family: var(--font-mono); font-variant-numeric: lining-nums tabular-nums;
+      flex: 1; width: 100%; min-height: 76px; display: flex; flex-wrap: wrap;
+      align-items: center; gap: 3px; font-size: 20px; padding: 4px; outline: none;
+    }
+    .visual-placeholder-hint { color: var(--text-secondary); font-size: 14px; font-family: var(--font-mono); }
+    .cursor-caret {
+      display: inline-block; width: 2px; height: 24px; background: var(--accent);
+      border-radius: 1px; margin: 0 1px; animation: caretBlink 1.05s steps(1) infinite;
+    }
+    @keyframes caretBlink { 50% { opacity: 0.15; } }
+    .char-hit { display: inline-flex; align-items: center; justify-content: center; min-width: 9px; border-radius: 2px; cursor: text; }
+    .char-hit:hover { background: rgba(22, 133, 248, 0.16); }
+
+    .math-slot {
+      display: inline-flex; flex-wrap: wrap; align-items: center; min-width: 26px; min-height: 28px;
+      padding: 2px 5px; margin: 0 2px; gap: 2px; border: 1.5px dashed var(--border-strong);
+      border-radius: 4px; background: rgba(22, 133, 248, 0.08); color: var(--text-main);
+      font-family: var(--font-mono); font-size: 15px; cursor: pointer;
+    }
+    .math-slot:hover, .math-slot.active-slot { border-style: solid; border-color: var(--accent); background: var(--accent-subtle); }
+    .math-slot.filled { border-style: solid; border-color: rgba(22, 133, 248, 0.45); background: rgba(255, 255, 255, 0.03); font-size: 16px; }
+    .math-radical-wrap { display: inline-flex; align-items: flex-end; margin: 0 4px; }
+    .math-radical-index { font-size: 12px; margin-right: -2px; margin-bottom: 18px; }
+    .math-radical-body {
+      display: inline-flex; align-items: center; border-top: 2px solid var(--text-main);
+      border-left: 2px solid var(--text-main); border-bottom-left-radius: 4px; padding: 3px 7px 3px 5px;
+    }
+    .math-radical-body::before { content: "√"; font-size: 24px; line-height: 1; margin-right: 4px; margin-left: -8px; }
+    .math-frac-wrap { display: inline-flex; flex-direction: column; align-items: center; margin: 0 4px; vertical-align: middle; }
+    .math-frac-num { border-bottom: 1.5px solid var(--text-main); padding: 0 4px 3px; }
+    .math-frac-den { padding: 3px 4px 0; }
+    .math-matrix-wrap {
+      display: inline-grid; gap: 4px 8px; padding: 4px 8px; margin: 0 4px;
+      border-left: 2px solid var(--text-main); border-right: 2px solid var(--text-main); border-radius: 4px;
+    }
+    .math-matrix-row { display: flex; gap: 6px; }
+    .math-paren-wrap { display: inline-flex; align-items: center; margin: 0 2px; gap: 2px; }
+    .math-paren-glyph { font-size: 24px; color: var(--text-secondary); line-height: 1; }
+    .math-op-stack { display: inline-flex; flex-direction: column; align-items: center; margin: 0 4px; gap: 2px; }
+    .math-op-symbol { font-size: 22px; font-weight: 600; color: var(--cat-calc-text); }
+    .math-op-sub-row { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+    .math-int-wrap { display: inline-flex; align-items: center; margin: 0 4px; gap: 3px; }
+    .math-int-sign-stack { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+    .math-int-glyph { font-size: 28px; color: var(--cat-calc-text); line-height: 0.95; }
+
+    .kb-wrapper { display: flex; flex-direction: column; gap: 8px; }
+    .kb-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .kb-tabs {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+      background: var(--bg-input); padding: 4px; border-radius: 4px; border: 1px solid var(--border);
+    }
+    .kb-tab {
+      padding: 6px 10px; border-radius: 3px; border: 1px solid transparent; background: transparent;
+      color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .kb-tab.active { background: var(--bg-surface); border-color: var(--border); color: var(--accent); }
+    .kb-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
+    .kb-btn {
+      min-height: 38px; padding: 4px 2px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text-main); font-family: var(--font-mono);
+      font-size: 12px; font-weight: 500; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center;
+    }
+    .kb-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .kb-btn.cat-var { background: rgba(56,189,248,0.055); border-color: rgba(56,189,248,0.16); color: var(--cat-var-text); }
+    .kb-btn.cat-op { background: rgba(52,211,153,0.05); border-color: rgba(52,211,153,0.16); color: var(--cat-op-text); }
+    .kb-btn.cat-fn { background: rgba(167,139,250,0.055); border-color: rgba(167,139,250,0.16); color: var(--cat-fn-text); }
+    .kb-btn.cat-trig { background: rgba(244,114,182,0.055); border-color: rgba(244,114,182,0.16); color: var(--cat-trig-text); }
+    .kb-btn.cat-calc { background: rgba(251,191,36,0.055); border-color: rgba(251,191,36,0.16); color: var(--cat-calc-text); }
+    .kb-btn.key-accent { color: #60A5FA; background: var(--accent-subtle); border-color: rgba(22, 133, 248, 0.35); }
+    .kb-btn.key-danger { color: #F87171; background: var(--danger-subtle); border-color: rgba(239, 68, 68, 0.32); }
+
+    .ops-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .op-btn {
+      padding: 5px 10px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg-input); font-size: 12px; cursor: pointer;
+    }
+    .op-btn.active { background: var(--accent-subtle); border-color: var(--accent); color: #60A5FA; font-weight: 600; }
+
+    .answer-box {
+      width: 100%; background: linear-gradient(180deg, var(--bg-input) 0%, rgba(22,133,248,0.11) 100%);
+      border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 4px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .answer-meta-line { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono); }
+    .answer-meta-tag { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 3px; padding: 2px 7px; }
+    .answer-latex { font-family: var(--font-mono); font-size: 18px; overflow-x: auto; min-height: 28px; }
+    .answer-plain { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); word-break: break-word; }
+
+    .steps-list { display: flex; flex-direction: column; gap: 8px; }
+    .step-card { background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; }
+    .step-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; }
+    .step-rule { font-family: var(--font-mono); font-size: 10px; color: var(--accent); background: var(--accent-subtle); padding: 1px 6px; border-radius: 3px; }
+    .step-exp { font-size: 11.5px; color: var(--text-secondary); }
+    .step-expr { font-family: var(--font-mono); font-size: 12px; color: var(--cat-var-text); word-break: break-word; }
+
+    .concepts-card { width: 100%; border: 1px solid var(--border); border-radius: 5px; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; }
+    .concepts-title { color: var(--text-secondary); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .concepts-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .concept-chip { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--chip-border); background: var(--chip-bg); color: var(--chip-text); font-size: 10.5px; }
+
+    .notice-warning { background: var(--warning-subtle); border: 1px solid rgba(245, 158, 11, 0.35); color: #FCD34D; border-radius: 4px; padding: 9px 12px; font-size: 12px; white-space: pre-line; }
+    .notice-error { background: var(--danger-subtle); border: 1px solid rgba(239, 68, 68, 0.4); color: #FCA5A5; border-radius: 4px; padding: 10px 12px; font-size: 12.5px; }
+    .hidden { display: none !important; }
+
+    .visual-popup-overlay, .history-modal-overlay, .loading-overlay {
+      position: fixed; inset: 0; z-index: 99990; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(10, 11, 13, 0.82); backdrop-filter: blur(6px); padding: 16px;
+    }
+    .visual-popup-overlay.active, .history-modal-overlay.active, .loading-overlay.active { display: flex; }
+
+    .visual-popup-card {
+      width: min(920px, 96vw); max-height: 90vh; background: var(--bg-panel);
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .visual-popup-head {
+      min-height: 48px; padding: 8px 14px; background: var(--bg-surface);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .visual-popup-title { font-size: 13px; font-weight: 700; color: var(--text-main); }
+    .visual-popup-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .visual-popup-body { padding: 16px; overflow: auto; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+    .visual-stage {
+      width: 100%; min-height: 400px; background: var(--bg-input);
+      border: 1px solid var(--border); border-radius: 6px; padding: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .visual-matrix-grid {
+      display: inline-grid; gap: 8px 14px; padding: 14px 20px;
+      border-left: 2.5px solid var(--accent); border-right: 2.5px solid var(--accent);
+      border-radius: 6px; background: var(--bg-surface); font-family: var(--font-mono); font-size: 15px;
+    }
+    .visual-matrix-row { display: flex; gap: 16px; justify-content: center; }
+
+    .history-modal { width: min(740px, 94vw); max-height: 82vh; padding: 0; overflow: hidden; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 6px; display: flex; flex-direction: column; }
+    .history-modal-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 16px; background: var(--bg-surface); border-bottom: 1px solid var(--border); }
+    .history-modal-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+    .history-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .history-search-input, .history-select { background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; font-size: 12px; }
+    .history-search-input { flex: 1 1 180px; }
+    .history-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 6px; }
+    .history-row-main { min-width: 0; flex: 1; cursor: pointer; }
+    .history-row-actions { display: flex; align-items: center; gap: 6px; }
+    .dataload-code-box { background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 4px; padding: 12px 14px; font-family: var(--font-mono); font-size: 13px; color: var(--cat-var-text); white-space: pre-wrap; word-break: break-word; }
+
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #FFFFFF; border-radius: 50%; animation: spin 0.75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .copy-toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 100000; padding: 9px 14px; border-radius: 5px;
+      background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35); color: #86efac; font-size: 12px;
+      opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    }
+    .copy-toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .workspace { flex-direction: column; align-items: stretch; }
+      .tensor-sidebar-right { width: 100%; max-width: none; min-width: 0; position: static; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <img src="/static/logo.png" alt="Mac Tensor Logo" class="brand-logo" onerror="this.style.display='none'" />
+      <div>
+        <div class="brand-title">Mac Tensor</div>
+        <div class="brand-subtitle">Computational Engine</div>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="header-algebraic-box" title="Final Symbolic Answer">
+        <span class="header-algebraic-label">Final Symbolic Answer:</span>
+        <span class="header-meta-chip" id="headerProblemType">Ready</span>
+        <span class="header-algebraic-value empty" id="headerAlgebraicAnswer">—</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button type="button" class="btn btn-sm" id="dataLoadBtn" title="View written mathematical expression">DataLoad</button>
+      <button type="button" class="btn btn-sm" id="historyToggleBtn" title="Calculation history">History</button>
+    </div>
+  </header>
+
+  <main class="workspace" id="tensorWorkspace">
+    <section class="tensor-main-area">
+      <section class="studio-panel">
+        <div class="studio-panel-header">
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-icon" id="clearEditorBtn" title="Clear expression" aria-label="Clear expression">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path><path d="M14 11v6"></path>
+              </svg>
+            </button>
+
+            <button type="button" class="btn btn-icon" id="separatorInsertBtn" title="Move cursor to next separator / step out" aria-label="Insert or step separator">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <polyline points="8 8 4 12 8 16"></polyline>
+                <polyline points="16 8 20 12 16 16"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="btn-compute" id="computePrimaryBtn" title="Compute mathematical result (Enter)">
+              <span id="computeBtnSpinner" class="spinner hidden"></span>
+              <span id="computeBtnLabel">COMPUTE</span>
+            </button>
+          </div>
+
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-icon" id="undoBtn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7v6h6"></path>
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+              </svg>
+            </button>
+
+            <button type="button" class="btn btn-icon" id="redoBtn" title="Redo (Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y)" aria-label="Redo" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 7v6h-6"></path>
+                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path>
+              </svg>
+            </button>
+
+            <span class="problem-badge" id="problemTypePill">Ready</span>
+          </div>
+        </div>
+
+        <div class="studio-panel-body">
+          <div class="panel-section">
+            <div class="editor-shell" id="editorShell">
+              <div id="visualCanvas" class="visual-canvas-editor" tabindex="0"></div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="kb-wrapper">
+              <div class="kb-toolbar">
+                <div class="kb-tabs">
+                  <button type="button" class="kb-tab active" id="tabBasicBtn">Numbers &amp; Ops</button>
+                  <button type="button" class="kb-tab" id="tabAdvancedBtn">Variables</button>
+                  <button type="button" class="kb-tab" id="tabFunctionsBtn">Functions</button>
+                  <button type="button" class="kb-tab" id="tabCalculusBtn">Calculus</button>
+                </div>
+              </div>
+              <div class="kb-grid" id="kbGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tensor-main-footer">
+          <button type="button" class="btn" id="simplifyQuickBtn">Simplify</button>
+          <button type="button" class="btn" id="factorQuickBtn">Factor</button>
+          <button type="button" class="btn" id="expandQuickBtn">Expand</button>
+          <button type="button" class="btn" id="visualPopupBtn">Visual Popup</button>
+        </div>
+      </section>
+    </section>
+
+    <aside class="tensor-sidebar-right">
+      <section class="studio-panel">
+        <div class="studio-panel-header">
+          <span class="studio-panel-title">Final Answer</span>
+          <button type="button" class="btn btn-sm" id="copyAnswerBtn">Copy</button>
+        </div>
+
+        <div class="studio-panel-body">
+          <div class="panel-section">
+            <div class="section-heading"><span>Operations</span></div>
+            <div class="stat-card">
+              <div class="ops-list" id="contextualOpsBar"></div>
+              <div id="errorNotice" class="notice-error hidden"></div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-heading"><span>Result Output</span></div>
+            <div class="answer-box">
+              <div class="answer-meta-line">
+                <span class="answer-meta-tag" id="metaTypeTag">Type: —</span>
+                <span class="answer-meta-tag" id="metaOpTag">Op: auto</span>
+                <span class="answer-meta-tag" id="metaInputTag">Input: —</span>
+              </div>
+              <div class="answer-latex" id="finalAnswerLatex"><span style="color:var(--text-muted);font-size:12.5px;">Enter an expression and click COMPUTE.</span></div>
+              <div class="answer-plain" id="finalAnswerPlain"></div>
+            </div>
+
+            <div id="stepsSection" class="panel-section hidden">
+              <div class="section-heading"><span>Steps</span></div>
+              <div class="steps-list" id="stepsList"></div>
+            </div>
+
+            <div class="concepts-card">
+              <div class="concepts-title">Concepts Used</div>
+              <div class="concepts-list" id="conceptsList"><span style="color:var(--text-muted);font-size:11px;">Concepts will appear after computing.</span></div>
+            </div>
+            <div id="warningsNotice" class="notice-warning hidden"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="visual-popup-overlay" id="visualPopupOverlay" role="dialog" aria-modal="true" aria-labelledby="visualPopupTitle">
+    <section class="visual-popup-card">
+      <div class="visual-popup-head">
+        <span class="visual-popup-title" id="visualPopupTitle">Visual Plot &amp; Geometry</span>
+        <div class="visual-popup-controls">
+          <label style="font-size:11.5px;">x: <input type="number" id="xMinField" value="-10" style="width:60px;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;padding:3px 6px;" /></label>
+          <label style="font-size:11.5px;">to <input type="number" id="xMaxField" value="10" style="width:60px;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;padding:3px 6px;" /></label>
+          <button type="button" class="btn btn-sm" id="popupUpdateBtn">Update</button>
+          <button type="button" class="btn btn-sm" id="popupZoomInBtn" title="Zoom In">+</button>
+          <button type="button" class="btn btn-sm" id="popupZoomOutBtn" title="Zoom Out">−</button>
+          <button type="button" class="btn btn-sm" id="popupResetBtn" title="Reset View">Reset</button>
+          <button type="button" class="btn btn-sm" id="closeVisualPopupBtn" aria-label="Close popup">✕</button>
+        </div>
+      </div>
+      <div class="visual-popup-body">
+        <div class="visual-stage" id="visualPopupStage">
+          <div id="popupPlotContainer" style="width:100%;height:420px;"></div>
+          <div id="popupMatrixContainer" class="hidden"></div>
+        </div>
+        <div id="popupInfoCaption" style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="history-modal-overlay" id="dataLoadModalOverlay">
+    <section class="history-modal" style="width: min(560px, 94vw);">
+      <div class="history-modal-head">
+        <span class="studio-panel-title">DataLoad — Written Expression</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-sm" id="copyDataLoadBtn">Copy Text</button>
+          <button type="button" class="btn btn-sm" id="copyStructuredDataLoadBtn">Copy Template JSON</button>
+          <button type="button" class="btn btn-sm" id="closeDataLoadBtn">✕</button>
+        </div>
+      </div>
+      <div class="history-modal-body">
+        <div class="dataload-code-box" id="dataLoadOutputBox"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="history-modal-overlay" id="historyModalOverlay">
+    <section class="history-modal">
+      <div class="history-modal-head">
+        <span class="studio-panel-title">History</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-sm" id="clearHistoryBtn">Clear All</button>
+          <button type="button" class="btn btn-sm" id="closeHistoryBtn">✕</button>
+        </div>
+      </div>
+      <div class="history-modal-body">
+        <div class="history-toolbar">
+          <input type="text" class="history-search-input" id="historySearchInput" placeholder="Search history..." />
+          <select class="history-select" id="historyFolderFilter"><option value="all">All Folders</option></select>
+          <input type="text" class="history-select" id="historyFolderInput" value="General" style="width:110px;" />
+        </div>
+        <div id="historyItemsList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div style="background:var(--bg-panel);border:1px solid var(--border-strong);border-radius:6px;padding:18px 22px;display:flex;align-items:center;gap:12px;">
+      <div class="spinner"></div>
+      <div>Computing symbolic result...</div>
+    </div>
+  </div>
+
+  {% raw %}
+  <div class="copy-toast" id="copyToast" role="status" aria-live="polite">Copied to clipboard</div>
+  <script>
+    (() => {
+      let idCounter = 1;
+      const nextId = (p = "id") => `${p}_${idCounter++}`;
+      const STRUCTURED_CLIPBOARD_PREFIX = "MACTENSOR_STRUCTURED_V1:";
+
+      const makeTextNode = (text = "") => ({ kind: "text", id: nextId("txt"), text });
+      const makeSlotNode = (children = null) => ({
+        kind: "slot",
+        id: nextId("slot"),
+        children: Array.isArray(children) && children.length ? children : [makeTextNode("")],
+      });
+
+      const state = {
+        activeTab: "Basic",
+        abcMode: false,
+        undoStack: [],
+        redoStack: [],
+        selectedOp: "auto",
+        lastAnswerText: "",
+        lastGraphPayload: null,
+        lastParsedExpression: "",
+        lastProblemType: "expression",
+        isComputing: false,
+        rootSlot: makeSlotNode([makeTextNode("")]),
+        cursor: null,
+        history: JSON.parse(localStorage.getItem("mactensor_history") || "[]"),
+        folders: ["General"],
+      };
+      state.cursor = { slotId: state.rootSlot.id, textIndex: 0, pos: 0 };
+
+      const BASIC_KEYS = [
+        { label: "(", plain: "(", cat: "cat-fn" }, { label: ")", kind: "step-out", cat: "cat-fn" }, { label: "|□|", template: "abs", cat: "cat-fn" },
+        { label: "√□", template: "sqrt", cat: "cat-fn" }, { label: "ⁿ√□", template: "nthroot", cat: "cat-fn" }, { label: "□/□", template: "frac", cat: "cat-fn" },
+        { label: "□ⁿ", template: "pow", cat: "cat-fn" }, { label: "□²", template: "pow2", cat: "cat-fn" }, { label: "f(□)", template: "func_f", cat: "cat-fn" },
+        { label: "θ", plain: "θ", cat: "cat-trig" }, { label: "π", plain: "π", cat: "cat-var" }, { label: "e", plain: "e", cat: "cat-var" },
+        { label: "x", plain: "x", cat: "cat-var" }, { label: "7", plain: "7" }, { label: "8", plain: "8" }, { label: "9", plain: "9" },
+        { label: "lim", template: "limit", cat: "cat-calc" }, { label: "∑", template: "sum", cat: "cat-calc" }, { label: "∫", template: "integral", cat: "cat-calc" },
+        { label: "∫ₐᵇ", template: "def_integral", cat: "cat-calc" }, { label: "ln", template: "ln", cat: "cat-fn" }, { label: "log", template: "log", cat: "cat-fn" },
+        { label: "logₐ", template: "logbase", cat: "cat-fn" }, { label: "i", plain: "i", cat: "cat-var" },
+        { label: "y", plain: "y", cat: "cat-var" }, { label: "4", plain: "4" }, { label: "5", plain: "5" }, { label: "6", plain: "6" },
+        { label: "/", plain: "/", cat: "cat-op" }, { label: "^", template: "pow", cat: "cat-fn" }, { label: "×", plain: "*", cat: "cat-op" },
+        { label: "≥", plain: ">=", cat: "cat-op" }, { label: "≤", plain: "<=", cat: "cat-op" }, { label: ">", plain: ">", cat: "cat-op" },
+        { label: "<", plain: "<", cat: "cat-op" }, { label: "≠", plain: "!=", cat: "cat-op" },
+        { label: "z", plain: "z", cat: "cat-var" }, { label: "1", plain: "1" }, { label: "2", plain: "2" }, { label: "3", plain: "3" },
+        { label: "−", plain: "-", cat: "cat-op" }, { label: "+", plain: "+", cat: "cat-op" }, { label: "÷", plain: "/", cat: "cat-op" },
+        { label: "□ₙ", template: "sub", cat: "cat-fn" }, { label: "▦", template: "mat2", cat: "cat-fn" }, { label: "!", plain: "!", cat: "cat-op" },
+        { label: "∞", plain: "oo", cat: "cat-var" }, { label: "∂", plain: "∂", cat: "cat-calc" },
+        { label: "ABC", kind: "toggle-abc", cls: "key-accent" },
+        { label: ",", plain: ",", cat: "cat-op" }, { label: "0", plain: "0" }, { label: ".", plain: ".", cat: "cat-var" },
+        { label: "%", plain: "%", cat: "cat-op" }, { label: "Space", plain: " ", span: 2, cat: "cat-op" }, { label: "=", plain: "=", cat: "cat-op" },
+        { label: "←", kind: "move-left" }, { label: "→", kind: "move-right" },
+        { label: "⌫", kind: "backspace", cls: "key-danger" }, { label: "↵", kind: "compute", cls: "key-accent" },
+      ];
+
+      const ADVANCED_KEYS = [
+        { label: "sin", template: "sin", cat: "cat-trig" }, { label: "cos", template: "cos", cat: "cat-trig" }, { label: "tan", template: "tan", cat: "cat-trig" },
+        { label: "arcsin", template: "asin", cat: "cat-trig" }, { label: "arccos", template: "acos", cat: "cat-trig" }, { label: "arctan", template: "atan", cat: "cat-trig" },
+        { label: "sinh", template: "sinh", cat: "cat-trig" }, { label: "cosh", template: "cosh", cat: "cat-trig" }, { label: "tanh", template: "tanh", cat: "cat-trig" },
+        { label: "sec", template: "sec", cat: "cat-trig" }, { label: "csc", template: "csc", cat: "cat-trig" }, { label: "cot", template: "cot", cat: "cat-trig" },
+        { label: "lim", template: "limit", cat: "cat-calc" }, { label: "∑", template: "sum", cat: "cat-calc" }, { label: "∫", template: "integral", cat: "cat-calc" },
+        { label: "∫ₐᵇ", template: "def_integral", cat: "cat-calc" }, { label: "θ", plain: "θ", cat: "cat-trig" }, { label: "π", plain: "π", cat: "cat-var" },
+        { label: "α", plain: "α", cat: "cat-var" }, { label: "β", plain: "β", cat: "cat-var" }, { label: "γ", plain: "γ", cat: "cat-var" },
+        { label: "n", plain: "n", cat: "cat-var" }, { label: "k", plain: "k", cat: "cat-var" }, { label: "e", plain: "e", cat: "cat-var" },
+        { label: "ln", template: "ln", cat: "cat-fn" }, { label: "log", template: "log", cat: "cat-fn" }, { label: "logₐ", template: "logbase", cat: "cat-fn" },
+        { label: "eˣ", template: "expx", cat: "cat-fn" }, { label: "10ˣ", template: "exp10", cat: "cat-fn" }, { label: "ⁿ√□", template: "nthroot", cat: "cat-fn" },
+        { label: "nCr", template: "binom", cat: "cat-fn" }, { label: "3×3", template: "mat3", cat: "cat-fn" }, { label: "mean", template: "mean", cat: "cat-fn" },
+        { label: "std", template: "std", cat: "cat-fn" }, { label: "←", kind: "move-left" }, { label: "→", kind: "move-right" },
+        { label: "ABC", kind: "toggle-abc", cls: "key-accent", span: 2 },
+        { label: "⌫", kind: "backspace", cls: "key-danger", span: 2 },
+      ];
+
+      const ABC_KEYS = [
+        ..."abcdefghijklmnopqrstuvwxyz".split("").map((ch) => ({ label: ch, plain: ch, cat: "cat-var" })),
+        { label: "θ", plain: "θ", cat: "cat-trig" }, { label: "π", plain: "π", cat: "cat-var" },
+        { label: "ABC", kind: "toggle-abc", cls: "key-accent" },
+        { label: "⌫", kind: "backspace", cls: "key-danger" },
+      ];
+
+      const dom = {
+        canvas: document.getElementById("visualCanvas"),
+        editorShell: document.getElementById("editorShell"),
+        undoBtn: document.getElementById("undoBtn"),
+        redoBtn: document.getElementById("redoBtn"),
+        computeBtn: document.getElementById("computePrimaryBtn"),
+        computeSpinner: document.getElementById("computeBtnSpinner"),
+        computeLabel: document.getElementById("computeBtnLabel"),
+        problemTypePill: document.getElementById("problemTypePill"),
+        headerProblemType: document.getElementById("headerProblemType"),
+        headerAlgebraicAnswer: document.getElementById("headerAlgebraicAnswer"),
+        metaTypeTag: document.getElementById("metaTypeTag"),
+        metaOpTag: document.getElementById("metaOpTag"),
+        metaInputTag: document.getElementById("metaInputTag"),
+        tabBasicBtn: document.getElementById("tabBasicBtn"),
+        tabAdvancedBtn: document.getElementById("tabAdvancedBtn"),
+        tabFunctionsBtn: document.getElementById("tabFunctionsBtn"),
+        tabCalculusBtn: document.getElementById("tabCalculusBtn"),
+        separatorInsertBtn: document.getElementById("separatorInsertBtn"),
+        kbGrid: document.getElementById("kbGrid"),
+        contextualOpsBar: document.getElementById("contextualOpsBar"),
+        errorNotice: document.getElementById("errorNotice"),
+        warningsNotice: document.getElementById("warningsNotice"),
+        finalAnswerLatex: document.getElementById("finalAnswerLatex"),
+        finalAnswerPlain: document.getElementById("finalAnswerPlain"),
+        stepsSection: document.getElementById("stepsSection"),
+        stepsList: document.getElementById("stepsList"),
+        conceptsList: document.getElementById("conceptsList"),
+        visualPopup: document.getElementById("visualPopupOverlay"),
+        visualPopupTitle: document.getElementById("visualPopupTitle"),
+        popupPlotContainer: document.getElementById("popupPlotContainer"),
+        popupMatrixContainer: document.getElementById("popupMatrixContainer"),
+        popupInfoCaption: document.getElementById("popupInfoCaption"),
+        xMinField: document.getElementById("xMinField"),
+        xMaxField: document.getElementById("xMaxField"),
+        dataLoadModal: document.getElementById("dataLoadModalOverlay"),
+        dataLoadOutputBox: document.getElementById("dataLoadOutputBox"),
+        historyModal: document.getElementById("historyModalOverlay"),
+        historyItemsList: document.getElementById("historyItemsList"),
+        historySearchInput: document.getElementById("historySearchInput"),
+        historyFolderFilter: document.getElementById("historyFolderFilter"),
+        historyFolderInput: document.getElementById("historyFolderInput"),
+        loadingOverlay: document.getElementById("loadingOverlay"),
+        copyToast: document.getElementById("copyToast"),
+      };
+
+      let toastTimer = null;
+      function showToast(msg = "Copied to clipboard") {
+        dom.copyToast.textContent = msg;
+        dom.copyToast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => dom.copyToast.classList.remove("visible"), 2000);
+      }
+
+      async function copyTextSafe(text, label = "Copied to clipboard") {
+        if (!text) return;
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+          else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          showToast(label);
+        } catch (_) {
+          showToast("Copy failed");
+        }
+      }
+
+      function syncHistoryButtons() {
+        dom.undoBtn.disabled = state.undoStack.length === 0;
+        dom.redoBtn.disabled = state.redoStack.length === 0;
+      }
+
+      function setComputingState(flag) {
+        state.isComputing = flag;
+        dom.computeBtn.disabled = flag;
+        dom.computeSpinner.classList.toggle("hidden", !flag);
+        dom.computeLabel.textContent = flag ? "COMPUTING..." : "COMPUTE";
+        dom.loadingOverlay.classList.toggle("active", flag);
+      }
+
+      function getChildSlots(node) {
+        if (!node) return [];
+        if (node.kind === "slot") return [node];
+        if (node.kind === "nthroot") return [node.index, node.body];
+        if (node.kind === "sqrt" || node.kind === "abs" || node.kind === "paren") return [node.body];
+        if (node.kind === "frac") return [node.num, node.den];
+        if (node.kind === "pow") return [node.base, node.exp];
+        if (node.kind === "sub") return [node.base, node.sub];
+        if (node.kind === "func") return [node.arg];
+        if (node.kind === "binom") return [node.n, node.k];
+        if (node.kind === "logbase") return [node.base, node.arg];
+        if (node.kind === "limit") return [node.varSlot, node.toSlot, node.body];
+        if (node.kind === "sum") return [node.indexVar, node.start, node.end, node.body];
+        if (node.kind === "integral") return [node.body, node.varSlot];
+        if (node.kind === "def_integral") return [node.lower, node.upper, node.body, node.varSlot];
+        if (node.kind === "matrix") return node.cells.flat();
+        return [];
+      }
+
+      function findSlotAndParent(targetId, slot = state.rootSlot) {
+        if (slot.id === targetId) return { slot };
+        for (const item of slot.children) {
+          if (item.kind === "text") continue;
+          for (const childSlot of getChildSlots(item)) {
+            const found = findSlotAndParent(targetId, childSlot);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+
+      function findTemplateContainingSlot(targetSlotId, slot = state.rootSlot) {
+        for (const item of slot.children) {
+          if (item.kind === "text") continue;
+          const childSlots = getChildSlots(item);
+          if (childSlots.some((cs) => cs.id === targetSlotId)) return { template: item, parentSlot: slot };
+          for (const cs of childSlots) {
+            const deeper = findTemplateContainingSlot(targetSlotId, cs);
+            if (deeper) return deeper;
+          }
+        }
+        return null;
+      }
+
+      function createTemplateNode(tpl) {
+        if (tpl === "nthroot") return { kind: "nthroot", id: nextId("nrt"), index: makeSlotNode(), body: makeSlotNode() };
+        if (tpl === "sqrt") return { kind: "sqrt", id: nextId("rt"), body: makeSlotNode() };
+        if (tpl === "frac") return { kind: "frac", id: nextId("fr"), num: makeSlotNode(), den: makeSlotNode() };
+        if (tpl === "pow") return { kind: "pow", id: nextId("pw"), base: makeSlotNode(), exp: makeSlotNode() };
+        if (tpl === "pow2") return { kind: "pow", id: nextId("pw"), base: makeSlotNode(), exp: makeSlotNode([makeTextNode("2")]) };
+        if (tpl === "exp10") return { kind: "pow", id: nextId("pw"), base: makeSlotNode([makeTextNode("10")]), exp: makeSlotNode() };
+        if (tpl === "expx") return { kind: "pow", id: nextId("pw"), base: makeSlotNode([makeTextNode("e")]), exp: makeSlotNode() };
+        if (tpl === "sub") return { kind: "sub", id: nextId("sb"), base: makeSlotNode(), sub: makeSlotNode() };
+        if (tpl === "abs") return { kind: "abs", id: nextId("abs"), body: makeSlotNode() };
+        if (tpl === "paren") return { kind: "paren", id: nextId("par"), body: makeSlotNode() };
+        if (tpl === "binom") return { kind: "binom", id: nextId("bn"), n: makeSlotNode(), k: makeSlotNode() };
+        if (tpl === "logbase") return { kind: "logbase", id: nextId("lg"), base: makeSlotNode(), arg: makeSlotNode() };
+        if (tpl === "limit") return { kind: "limit", id: nextId("lim"), varSlot: makeSlotNode([makeTextNode("x")]), toSlot: makeSlotNode([makeTextNode("0")]), body: makeSlotNode() };
+        if (tpl === "sum") return { kind: "sum", id: nextId("sum"), indexVar: makeSlotNode([makeTextNode("n")]), start: makeSlotNode([makeTextNode("1")]), end: makeSlotNode([makeTextNode("5")]), body: makeSlotNode() };
+        if (tpl === "integral") return { kind: "integral", id: nextId("int"), body: makeSlotNode(), varSlot: makeSlotNode([makeTextNode("x")]) };
+        if (tpl === "def_integral") return { kind: "def_integral", id: nextId("dint"), lower: makeSlotNode([makeTextNode("0")]), upper: makeSlotNode([makeTextNode("1")]), body: makeSlotNode(), varSlot: makeSlotNode([makeTextNode("x")]) };
+        if (tpl === "mat2") {
+          return { kind: "matrix", id: nextId("m2"), cells: [[makeSlotNode(), makeSlotNode()], [makeSlotNode(), makeSlotNode()]] };
+        }
+        if (tpl === "mat3") {
+          return {
+            kind: "matrix", id: nextId("m3"),
+            cells: [
+              [makeSlotNode(), makeSlotNode(), makeSlotNode()],
+              [makeSlotNode(), makeSlotNode(), makeSlotNode()],
+              [makeSlotNode(), makeSlotNode(), makeSlotNode()],
+            ],
+          };
+        }
+        const fnMap = {
+          func_f: "f", ln: "ln", log: "log", sin: "sin", cos: "cos", tan: "tan",
+          asin: "asin", acos: "acos", atan: "atan", sinh: "sinh", cosh: "cosh", tanh: "tanh",
+          sec: "sec", csc: "csc", cot: "cot", mean: "mean", std: "std",
+        };
+        return { kind: "func", id: nextId("fn"), name: fnMap[tpl] || tpl, arg: makeSlotNode() };
+      }
+
+      function normalizeSlotChildren(slot) {
+        const texts = slot.children.filter((c) => c.kind === "text");
+        const templates = slot.children.filter((c) => c.kind !== "text");
+        if (!texts.length) texts.push(makeTextNode(""));
+        const merged = [];
+        for (let i = 0; i < Math.max(texts.length, templates.length + 1); i++) {
+          if (i < texts.length) merged.push(texts[i]);
+          if (i < templates.length) merged.push(templates[i]);
+        }
+        if (merged[merged.length - 1]?.kind !== "text") merged.push(makeTextNode(""));
+        slot.children = merged;
+      }
+
+      function slotHasContent(slot) {
+        return slot.children.some((ch) => (ch.kind === "text" && ch.text.length > 0) || ch.kind !== "text");
+      }
+
+      function replaceGreekAndMathSymbols(s) {
+        return (s || "")
+          .replace(/π/g, "pi").replace(/θ/g, "theta").replace(/α/g, "alpha")
+          .replace(/β/g, "beta").replace(/γ/g, "gamma").replace(/Δ/g, "Delta")
+          .replace(/∂/g, "d").replace(/×/g, "*").replace(/−/g, "-").replace(/÷/g, "/");
+      }
+
+      function slotToSolverExpression(slot) {
+        normalizeSlotChildren(slot);
+        return slot.children.map((ch) => {
+          if (ch.kind === "text") return replaceGreekAndMathSymbols(ch.text);
+          if (ch.kind === "nthroot") {
+            const idx = slotToSolverExpression(ch.index).trim();
+            const body = slotToSolverExpression(ch.body).trim();
+            return body ? (idx ? `root(${body}, ${idx})` : `sqrt(${body})`) : "";
+          }
+          if (ch.kind === "sqrt") return slotToSolverExpression(ch.body).trim() ? `sqrt(${slotToSolverExpression(ch.body).trim()})` : "";
+          if (ch.kind === "frac") return `(${slotToSolverExpression(ch.num).trim() || "0"})/(${slotToSolverExpression(ch.den).trim() || "1"})`;
+          if (ch.kind === "pow") return `(${slotToSolverExpression(ch.base).trim() || "x"})^(${slotToSolverExpression(ch.exp).trim() || "1"})`;
+          if (ch.kind === "sub") return `${slotToSolverExpression(ch.base).trim() || "x"}_${slotToSolverExpression(ch.sub).trim() || "0"}`;
+          if (ch.kind === "abs") return slotToSolverExpression(ch.body).trim() ? `Abs(${slotToSolverExpression(ch.body).trim()})` : "";
+          if (ch.kind === "paren") return `(${slotToSolverExpression(ch.body).trim()})`;
+          if (ch.kind === "func") return `${ch.name}(${slotToSolverExpression(ch.arg).trim()})`;
+          if (ch.kind === "binom") {
+            const n = slotToSolverExpression(ch.n).trim();
+            const k = slotToSolverExpression(ch.k).trim();
+            return (n && k) ? `binomial(${n}, ${k})` : "";
+          }
+          if (ch.kind === "logbase") {
+            const base = slotToSolverExpression(ch.base).trim();
+            const arg = slotToSolverExpression(ch.arg).trim();
+            return arg ? `log(${arg}, ${base || "10"})` : "";
+          }
+          if (ch.kind === "limit") return `Limit(${slotToSolverExpression(ch.body).trim() || "0"}, ${slotToSolverExpression(ch.varSlot).trim() || "x"}, ${slotToSolverExpression(ch.toSlot).trim() || "0"})`;
+          if (ch.kind === "sum") return `Sum(${slotToSolverExpression(ch.body).trim() || "0"}, (${slotToSolverExpression(ch.indexVar).trim() || "n"}, ${slotToSolverExpression(ch.start).trim() || "1"}, ${slotToSolverExpression(ch.end).trim() || "5"}))`;
+          if (ch.kind === "integral") return `Integral(${slotToSolverExpression(ch.body).trim() || "0"}, ${slotToSolverExpression(ch.varSlot).trim() || "x"})`;
+          if (ch.kind === "def_integral") return `Integral(${slotToSolverExpression(ch.body).trim() || "0"}, (${slotToSolverExpression(ch.varSlot).trim() || "x"}, ${slotToSolverExpression(ch.lower).trim() || "0"}, ${slotToSolverExpression(ch.upper).trim() || "1"}))`;
+          if (ch.kind === "matrix") {
+            const rows = ch.cells.map((r) => `[${r.map((c) => slotToSolverExpression(c).trim() || "0").join(", ")}]`).join(", ");
+            return `Matrix([${rows}])`;
+          }
+          return "";
+        }).join("");
+      }
+
+      const nodesToSolverExpression = () => slotToSolverExpression(state.rootSlot).trim();
+      const serializeStructuredClipboard = () => STRUCTURED_CLIPBOARD_PREFIX + JSON.stringify({ rootSlot: state.rootSlot, cursor: state.cursor });
+
+      function tryParseStructuredClipboard(rawText) {
+        if (typeof rawText !== "string" || !rawText.startsWith(STRUCTURED_CLIPBOARD_PREFIX)) return null;
+        try {
+          const parsed = JSON.parse(rawText.slice(STRUCTURED_CLIPBOARD_PREFIX.length));
+          if (parsed?.rootSlot?.kind === "slot") return parsed;
+        } catch (_) {}
+        return null;
+      }
+
+      function getAllCursorStops(slot = state.rootSlot, list = []) {
+        normalizeSlotChildren(slot);
+        slot.children.forEach((ch, idx) => {
+          if (ch.kind === "text") {
+            for (let pos = 0; pos <= ch.text.length; pos++) list.push({ slotId: slot.id, textIndex: idx, pos });
+          } else {
+            for (const cs of getChildSlots(ch)) getAllCursorStops(cs, list);
+          }
+        });
+        return list;
+      }
+
+      function clampCursor() {
+        const info = findSlotAndParent(state.cursor?.slotId);
+        if (!info) { state.cursor = { slotId: state.rootSlot.id, textIndex: 0, pos: 0 }; return; }
+        normalizeSlotChildren(info.slot);
+        const textNodes = info.slot.children.map((c, i) => ({ c, i })).filter((x) => x.c.kind === "text");
+        if (info.slot.children[state.cursor.textIndex]?.kind !== "text") {
+          state.cursor.textIndex = textNodes[0].i;
+          state.cursor.pos = Math.min(state.cursor.pos ?? 0, textNodes[0].c.text.length);
+        } else {
+          state.cursor.pos = Math.max(0, Math.min(state.cursor.pos ?? 0, info.slot.children[state.cursor.textIndex].text.length));
+        }
+      }
+
+      function moveCursorBy(delta) {
+        clampCursor();
+        const stops = getAllCursorStops();
+        if (!stops.length) return;
+        const curIdx = stops.findIndex((s) => s.slotId === state.cursor.slotId && s.textIndex === state.cursor.textIndex && s.pos === state.cursor.pos);
+        const nextIdx = curIdx < 0 ? 0 : Math.max(0, Math.min(stops.length - 1, curIdx + delta));
+        state.cursor = { ...stops[nextIdx] };
+        renderVisualCanvas();
+      }
+
+      function stepOutAfterCurrentTemplate() {
+        clampCursor();
+        const info = findSlotAndParent(state.cursor.slotId);
+        if (info) {
+          const curTxt = info.slot.children[state.cursor.textIndex];
+          if (state.cursor.pos < curTxt.text.length) { state.cursor.pos += 1; renderVisualCanvas(); return; }
+          if (state.cursor.textIndex + 2 < info.slot.children.length && info.slot.children[state.cursor.textIndex + 2].kind === "text") {
+            state.cursor = { slotId: info.slot.id, textIndex: state.cursor.textIndex + 2, pos: 0 };
+            renderVisualCanvas(); return;
+          }
+        }
+        const containing = findTemplateContainingSlot(state.cursor.slotId);
+        if (containing?.parentSlot) {
+          normalizeSlotChildren(containing.parentSlot);
+          const tplPos = containing.parentSlot.children.findIndex((c) => c.id === containing.template.id);
+          const nextTextIdx = Math.min(containing.parentSlot.children.length - 1, tplPos + 1);
+          state.cursor = { slotId: containing.parentSlot.id, textIndex: nextTextIdx, pos: 0 };
+          renderVisualCanvas(); return;
+        }
+        moveCursorBy(1);
+      }
+
+      function snapshotEditor() {
+        state.undoStack.push(JSON.stringify({ rootSlot: state.rootSlot, cursor: state.cursor }));
+        if (state.undoStack.length > 100) state.undoStack.shift();
+        state.redoStack = [];
+        syncHistoryButtons();
+      }
+
+      function undoEditor() {
+        if (!state.undoStack.length) return;
+        state.redoStack.push(JSON.stringify({ rootSlot: state.rootSlot, cursor: state.cursor }));
+        const data = JSON.parse(state.undoStack.pop());
+        state.rootSlot = data.rootSlot;
+        state.cursor = data.cursor;
+        syncHistoryButtons();
+        renderVisualCanvas();
+      }
+
+      function redoEditor() {
+        if (!state.redoStack.length) return;
+        state.undoStack.push(JSON.stringify({ rootSlot: state.rootSlot, cursor: state.cursor }));
+        const data = JSON.parse(state.redoStack.pop());
+        state.rootSlot = data.rootSlot;
+        state.cursor = data.cursor;
+        syncHistoryButtons();
+        renderVisualCanvas();
+      }
+
+      function insertPlainTextAtCursor(rawText) {
+        if (!rawText) return;
+        const structured = tryParseStructuredClipboard(rawText);
+        if (structured) {
+          snapshotEditor();
+          state.rootSlot = structured.rootSlot;
+          state.cursor = structured.cursor || { slotId: state.rootSlot.id, textIndex: 0, pos: 0 };
+          renderVisualCanvas(); return;
+        }
+        snapshotEditor();
+        clampCursor();
+        const info = findSlotAndParent(state.cursor.slotId);
+        if (!info) return;
+        const txtNode = info.slot.children[state.cursor.textIndex];
+        const before = txtNode.text.slice(0, state.cursor.pos);
+        const after = txtNode.text.slice(state.cursor.pos);
+        txtNode.text = before + rawText + after;
+        state.cursor.pos = before.length + rawText.length;
+        renderVisualCanvas();
+      }
+
+      function insertTemplateAtCursor(tplName) {
+        snapshotEditor();
+        clampCursor();
+        const info = findSlotAndParent(state.cursor.slotId);
+        if (!info) return;
+        const tplNode = createTemplateNode(tplName);
+        const txtNode = info.slot.children[state.cursor.textIndex];
+        const before = txtNode.text.slice(0, state.cursor.pos);
+        const after = txtNode.text.slice(state.cursor.pos);
+        txtNode.text = before;
+        info.slot.children.splice(state.cursor.textIndex + 1, 0, tplNode, makeTextNode(after));
+        normalizeSlotChildren(info.slot);
+        const targetSlots = getChildSlots(tplNode);
+        const entrySlot = tplNode.kind === "pow" ? targetSlots[1] : tplNode.kind === "limit" ? tplNode.toSlot : targetSlots[0];
+        if (entrySlot) {
+          normalizeSlotChildren(entrySlot);
+          const firstTxtIdx = entrySlot.children.findIndex((c) => c.kind === "text");
+          state.cursor = { slotId: entrySlot.id, textIndex: firstTxtIdx, pos: entrySlot.children[firstTxtIdx].text.length };
+        }
+        renderVisualCanvas();
+      }
+
+      function handleBackspaceAtCursor() {
+        clampCursor();
+        const info = findSlotAndParent(state.cursor.slotId);
+        if (!info) return;
+        const txtNode = info.slot.children[state.cursor.textIndex];
+        if (state.cursor.pos > 0) {
+          snapshotEditor();
+          txtNode.text = txtNode.text.slice(0, state.cursor.pos - 1) + txtNode.text.slice(state.cursor.pos);
+          state.cursor.pos -= 1;
+          renderVisualCanvas(); return;
+        }
+        if (state.cursor.textIndex > 0 && info.slot.children[state.cursor.textIndex - 1]?.kind !== "text") {
+          snapshotEditor();
+          const prevTplIdx = state.cursor.textIndex - 1;
+          const prevTextIdx = Math.max(0, state.cursor.textIndex - 2);
+          info.slot.children.splice(prevTplIdx, 1);
+          normalizeSlotChildren(info.slot);
+          state.cursor = { slotId: info.slot.id, textIndex: prevTextIdx, pos: info.slot.children[prevTextIdx].text.length };
+          renderVisualCanvas(); return;
+        }
+        const containing = findTemplateContainingSlot(state.cursor.slotId);
+        if (containing?.parentSlot) {
+          normalizeSlotChildren(containing.parentSlot);
+          const tplPos = containing.parentSlot.children.findIndex((c) => c.id === containing.template.id);
+          if (tplPos > 0 && containing.parentSlot.children[tplPos - 1].kind === "text") {
+            const leftTxt = containing.parentSlot.children[tplPos - 1];
+            state.cursor = { slotId: containing.parentSlot.id, textIndex: tplPos - 1, pos: leftTxt.text.length };
+            renderVisualCanvas();
+          }
+        }
+      }
+
+      function renderSlotDom(slot, isRoot = false) {
+        normalizeSlotChildren(slot);
+        const isActiveSlot = state.cursor.slotId === slot.id;
+        const container = document.createElement("span");
+        container.className = isRoot ? "visual-canvas-editor" : ("math-slot" + (isActiveSlot ? " active-slot" : "") + (slotHasContent(slot) ? " filled" : ""));
+        if (isRoot) container.tabIndex = 0;
+
+        container.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const lastTextIdx = slot.children.length - 1;
+          state.cursor = { slotId: slot.id, textIndex: lastTextIdx, pos: slot.children[lastTextIdx].text.length };
+          renderVisualCanvas();
+          dom.canvas.focus();
+        });
+
+        slot.children.forEach((ch, idx) => {
+          if (ch.kind === "text") {
+            const runSpan = document.createElement("span");
+            runSpan.style.display = "inline-flex";
+            runSpan.style.alignItems = "center";
+            const isThisTextActive = isActiveSlot && state.cursor.textIndex === idx;
+            const textContent = ch.text || "";
+
+            const bindCharPos = (el, posVal) => {
+              el.addEventListener("click", (e) => {
+                e.stopPropagation();
+                state.cursor = { slotId: slot.id, textIndex: idx, pos: posVal };
+                renderVisualCanvas();
+                dom.canvas.focus();
+              });
+            };
+
+            if (!isThisTextActive) {
+              if (!textContent.length) {
+                const gapHit = document.createElement("span");
+                gapHit.className = "char-hit";
+                gapHit.textContent = "\u200B";
+                gapHit.style.minWidth = "8px";
+                bindCharPos(gapHit, 0);
+                runSpan.appendChild(gapHit);
+              } else {
+                for (let cIdx = 0; cIdx < textContent.length; cIdx++) {
+                  const charEl = document.createElement("span");
+                  charEl.className = "char-hit";
+                  charEl.textContent = textContent[cIdx] === " " ? "\u00A0" : textContent[cIdx];
+                  charEl.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const rect = charEl.getBoundingClientRect();
+                    state.cursor = { slotId: slot.id, textIndex: idx, pos: e.clientX >= rect.left + rect.width / 2 ? cIdx + 1 : cIdx };
+                    renderVisualCanvas();
+                    dom.canvas.focus();
+                  });
+                  runSpan.appendChild(charEl);
+                }
+              }
+            } else {
+              const pos = Math.max(0, Math.min(state.cursor.pos, textContent.length));
+              for (let cIdx = 0; cIdx <= textContent.length; cIdx++) {
+                if (cIdx === pos) {
+                  const caret = document.createElement("span");
+                  caret.className = "cursor-caret";
+                  runSpan.appendChild(caret);
+                }
+                if (cIdx < textContent.length) {
+                  const charEl = document.createElement("span");
+                  charEl.className = "char-hit";
+                  charEl.textContent = textContent[cIdx] === " " ? "\u00A0" : textContent[cIdx];
+                  charEl.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const rect = charEl.getBoundingClientRect();
+                    state.cursor = { slotId: slot.id, textIndex: idx, pos: e.clientX >= rect.left + rect.width / 2 ? cIdx + 1 : cIdx };
+                    renderVisualCanvas();
+                    dom.canvas.focus();
+                  });
+                  runSpan.appendChild(charEl);
+                }
+              }
+            }
+            container.appendChild(runSpan);
+          } else {
+            container.appendChild(renderTemplateDom(ch));
+          }
+        });
+        return container;
+      }
+
+      function renderTemplateDom(node) {
+        if (node.kind === "limit") {
+          const wrap = document.createElement("span"); wrap.className = "math-paren-wrap";
+          const stack = document.createElement("span"); stack.className = "math-op-stack";
+          const lbl = document.createElement("span"); lbl.className = "math-op-symbol"; lbl.style.fontSize = "16px"; lbl.textContent = "lim";
+          const subRow = document.createElement("span"); subRow.className = "math-op-sub-row";
+          const arr = document.createElement("span"); arr.textContent = "→";
+          subRow.append(renderSlotDom(node.varSlot), arr, renderSlotDom(node.toSlot));
+          stack.append(lbl, subRow); wrap.append(stack, renderSlotDom(node.body)); return wrap;
+        }
+        if (node.kind === "sum") {
+          const wrap = document.createElement("span"); wrap.className = "math-paren-wrap";
+          const stack = document.createElement("span"); stack.className = "math-op-stack";
+          const sym = document.createElement("span"); sym.className = "math-op-symbol"; sym.textContent = "∑";
+          const loRow = document.createElement("span"); loRow.className = "math-op-sub-row";
+          const eq = document.createElement("span"); eq.textContent = "=";
+          loRow.append(renderSlotDom(node.indexVar), eq, renderSlotDom(node.start));
+          stack.append(renderSlotDom(node.end), sym, loRow); wrap.append(stack, renderSlotDom(node.body)); return wrap;
+        }
+        if (node.kind === "integral" || node.kind === "def_integral") {
+          const wrap = document.createElement("span"); wrap.className = "math-int-wrap";
+          const glyph = document.createElement("span"); glyph.className = "math-int-glyph"; glyph.textContent = "∫";
+          const dLbl = document.createElement("span"); dLbl.textContent = "d"; dLbl.style.fontSize = "14px";
+          if (node.kind === "def_integral") {
+            const signStack = document.createElement("span"); signStack.className = "math-int-sign-stack";
+            signStack.append(renderSlotDom(node.upper), glyph, renderSlotDom(node.lower));
+            wrap.append(signStack, renderSlotDom(node.body), dLbl, renderSlotDom(node.varSlot));
+          } else {
+            wrap.append(glyph, renderSlotDom(node.body), dLbl, renderSlotDom(node.varSlot));
+          }
+          return wrap;
+        }
+        if (node.kind === "nthroot") {
+          const wrap = document.createElement("span"); wrap.className = "math-radical-wrap";
+          const idx = document.createElement("span"); idx.className = "math-radical-index"; idx.appendChild(renderSlotDom(node.index));
+          const body = document.createElement("span"); body.className = "math-radical-body"; body.appendChild(renderSlotDom(node.body));
+          wrap.append(idx, body); return wrap;
+        }
+        if (node.kind === "sqrt" || node.kind === "abs" || node.kind === "paren") {
+          if (node.kind === "sqrt") {
+            const wrap = document.createElement("span"); wrap.className = "math-radical-wrap";
+            const body = document.createElement("span"); body.className = "math-radical-body"; body.appendChild(renderSlotDom(node.body));
+            wrap.append(body); return wrap;
+          }
+          const ch = node.kind === "abs" ? "|" : "(";
+          const rh = node.kind === "abs" ? "|" : ")";
+          const wrap = document.createElement("span"); wrap.className = "math-paren-wrap";
+          const l = document.createElement("span"); l.className = "math-paren-glyph"; l.textContent = ch;
+          const r = document.createElement("span"); r.className = "math-paren-glyph"; r.textContent = rh;
+          wrap.append(l, renderSlotDom(node.body), r); return wrap;
+        }
+        if (node.kind === "frac") {
+          const wrap = document.createElement("span"); wrap.className = "math-frac-wrap";
+          const num = document.createElement("span"); num.className = "math-frac-num"; num.appendChild(renderSlotDom(node.num));
+          const den = document.createElement("span"); den.className = "math-frac-den"; den.appendChild(renderSlotDom(node.den));
+          wrap.append(num, den); return wrap;
+        }
+        if (node.kind === "pow" || node.kind === "sub") {
+          const wrap = document.createElement("span"); wrap.style.display = "inline-flex";
+          wrap.style.alignItems = node.kind === "pow" ? "flex-start" : "flex-end";
+          wrap.appendChild(renderSlotDom(node.base));
+          const subEl = document.createElement("span"); subEl.style.fontSize = "12px";
+          subEl.appendChild(renderSlotDom(node.kind === "pow" ? node.exp : node.sub));
+          wrap.appendChild(subEl); return wrap;
+        }
+        if (node.kind === "func") {
+          const wrap = document.createElement("span"); wrap.className = "math-paren-wrap";
+          const nameEl = document.createElement("span"); nameEl.textContent = node.name;
+          const l = document.createElement("span"); l.className = "math-paren-glyph"; l.textContent = "(";
+          const r = document.createElement("span"); r.className = "math-paren-glyph"; r.textContent = ")";
+          wrap.append(nameEl, l, renderSlotDom(node.arg), r); return wrap;
+        }
+        if (node.kind === "binom") {
+          const wrap = document.createElement("span"); wrap.className = "math-paren-wrap";
+          const l = document.createElement("span"); l.className = "math-paren-glyph"; l.textContent = "(";
+          const inner = document.createElement("span"); inner.className = "math-frac-wrap";
+          inner.append(renderSlotDom(node.n), renderSlotDom(node.k));
+          const r = document.createElement("span"); r.className = "math-paren-glyph"; r.textContent = ")";
+          wrap.append(l, inner, r); return wrap;
+        }
+        if (node.kind === "logbase") {
+          const wrap = document.createElement("span"); wrap.className = "math-paren-wrap";
+          const logLbl = document.createElement("span"); logLbl.textContent = "log";
+          const sb = document.createElement("span"); sb.style.fontSize = "11px"; sb.style.marginTop = "8px"; sb.appendChild(renderSlotDom(node.base));
+          const l = document.createElement("span"); l.className = "math-paren-glyph"; l.textContent = "(";
+          const r = document.createElement("span"); r.className = "math-paren-glyph"; r.textContent = ")";
+          wrap.append(logLbl, sb, l, renderSlotDom(node.arg), r); return wrap;
+        }
+        if (node.kind === "matrix") {
+          const wrap = document.createElement("span"); wrap.className = "math-matrix-wrap";
+          node.cells.forEach((row) => {
+            const rEl = document.createElement("div"); rEl.className = "math-matrix-row";
+            row.forEach((cell) => rEl.appendChild(renderSlotDom(cell)));
+            wrap.appendChild(rEl);
+          });
+          return wrap;
+        }
+        return document.createElement("span");
+      }
+
+      function renderVisualCanvas() {
+        clampCursor();
+        const prevActive = document.activeElement === dom.canvas;
+        const rendered = renderSlotDom(state.rootSlot, true);
+        rendered.id = "visualCanvas";
+        if (!slotHasContent(state.rootSlot)) {
+          const ph = document.createElement("span");
+          ph.className = "visual-placeholder-hint";
+          ph.textContent = "Enter a mathematical expression";
+          rendered.appendChild(ph);
+        }
+        dom.canvas.replaceWith(rendered);
+        dom.canvas = rendered;
+        bindCanvasEvents();
+        if (prevActive) dom.canvas.focus();
+      }
+
+      function setFormulaValue(val) {
+        snapshotEditor();
+        const clean = (val || "").replace(/\bpi\b/g, "π").replace(/\btheta\b/g, "θ");
+        state.rootSlot = makeSlotNode([makeTextNode(clean)]);
+        state.cursor = { slotId: state.rootSlot.id, textIndex: 0, pos: clean.length };
+        renderVisualCanvas();
+        dom.canvas.focus();
+      }
+
+      function insertKeyToken(keyDef) {
+        if (keyDef.kind === "toggle-abc") { state.abcMode = !state.abcMode; renderKeyboardTab(); return; }
+        if (keyDef.kind === "move-left") { moveCursorBy(-1); return; }
+        if (keyDef.kind === "move-right") { moveCursorBy(1); return; }
+        if (keyDef.kind === "step-out") { stepOutAfterCurrentTemplate(); return; }
+        if (keyDef.kind === "backspace") { handleBackspaceAtCursor(); return; }
+        if (keyDef.kind === "compute") { computeProblem(state.selectedOp || "auto"); return; }
+        if (keyDef.template) { insertTemplateAtCursor(keyDef.template); return; }
+        insertPlainTextAtCursor(keyDef.plain || keyDef.label);
+      }
+
+      function renderKeyboardTab() {
+        const tabs = [
+          [dom.tabBasicBtn, "Basic"],
+          [dom.tabAdvancedBtn, "Variables"],
+          [dom.tabFunctionsBtn, "Functions"],
+          [dom.tabCalculusBtn, "Calculus"],
+        ];
+        tabs.forEach(([button, name]) => button.classList.toggle("active", state.activeTab === name));
+        let keys = state.abcMode ? ABC_KEYS : [...BASIC_KEYS, ...ADVANCED_KEYS];
+        if (!state.abcMode) {
+          const groups = {
+            Basic: (k) => !k.cat || k.cat === "cat-op" || /^\d$/.test(k.label) || ["←", "→", "⌫", "↵", "ABC", "Space"].includes(k.label),
+            Variables: (k) => k.cat === "cat-var",
+            Functions: (k) => k.cat === "cat-fn" || k.cat === "cat-trig",
+            Calculus: (k) => k.cat === "cat-calc",
+          };
+          keys = keys.filter(groups[state.activeTab] || groups.Basic);
+        }
+        dom.kbGrid.innerHTML = "";
+        keys.forEach((k) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kb-btn" + (k.cat ? ` ${k.cat}` : "") + (k.cls ? ` ${k.cls}` : "");
+          if (k.span) btn.style.gridColumn = `span ${k.span}`;
+          btn.textContent = k.label;
+          btn.addEventListener("mousedown", (e) => e.preventDefault());
+          btn.addEventListener("click", () => insertKeyToken(k));
+          dom.kbGrid.appendChild(btn);
+        });
+      }
+
+      function renderKatexInto(el, latexStr, plainFallback = "") {
+        if (window.katex && latexStr) {
+          try { window.katex.render(latexStr, el, { throwOnError: false }); return; } catch (_) {}
+        }
+        el.textContent = plainFallback || latexStr || "";
+      }
+
+      function showError(msg) { dom.errorNotice.textContent = msg; dom.errorNotice.classList.remove("hidden"); }
+      function clearError() { dom.errorNotice.textContent = ""; dom.errorNotice.classList.add("hidden"); }
+
+      function renderWarnings(warnings) {
+        if (Array.isArray(warnings) && warnings.length) {
+          dom.warningsNotice.textContent = warnings.map((w) => `• ${w}`).join("\n");
+          dom.warningsNotice.classList.remove("hidden");
+        } else {
+          dom.warningsNotice.textContent = "";
+          dom.warningsNotice.classList.add("hidden");
+        }
+      }
+
+      function renderSteps(steps) {
+        if (!Array.isArray(steps) || !steps.length) {
+          dom.stepsList.innerHTML = "";
+          dom.stepsSection.classList.add("hidden");
+          return;
+        }
+        dom.stepsList.innerHTML = steps.map((st) => `
+          <div class="step-card">
+            <div class="step-head">
+              <span>${st.step ? `${st.step}. ` : ""}${st.title || ""}</span>
+              ${st.rule ? `<span class="step-rule">${st.rule}</span>` : ""}
+            </div>
+            ${st.explanation ? `<div class="step-exp">${st.explanation}</div>` : ""}
+            ${st.expression ? `<div class="step-expr">${st.expression}</div>` : ""}
+          </div>
+        `).join("");
+        dom.stepsSection.classList.remove("hidden");
+      }
+
+      function renderConcepts(concepts) {
+        if (!Array.isArray(concepts) || !concepts.length) {
+          dom.conceptsList.innerHTML = '<span style="color:var(--text-muted);font-size:11px;">No specific concepts detected.</span>';
+          return;
+        }
+        dom.conceptsList.innerHTML = concepts.map((c) => {
+          const [fg, bg, border] = Array.isArray(c.color) ? c.color : ["#7DD3FC", "rgba(56,189,248,0.1)", "rgba(56,189,248,0.28)"];
+          return `<span class="concept-chip" style="--chip-text:${fg};--chip-bg:${bg};--chip-border:${border};">${c.label}</span>`;
+        }).join("");
+      }
+
+      function renderOperations(ops, activeOp) {
+        const list = Array.isArray(ops) && ops.length ? ops : [{ id: "auto", label: "Auto", description: "Default operation" }];
+        dom.contextualOpsBar.innerHTML = "";
+        list.forEach((op) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "op-btn" + (op.id === activeOp ? " active" : "");
+          btn.textContent = op.label;
+          btn.title = op.description || op.label;
+          btn.addEventListener("click", () => { state.selectedOp = op.id; computeProblem(op.id); });
+          dom.contextualOpsBar.appendChild(btn);
+        });
+      }
+
+      function parseMatrixFromExprText(exprText) {
+        const match = (exprText || "").match(/Matrix\(\s*\[(.*)\]\s*\)/i);
+        if (!match) return null;
+        try {
+          const rowMatches = [...match[1].matchAll(/\[([^\[\]]+)\]/g)];
+          if (!rowMatches.length) return null;
+          return rowMatches.map((m) => m[1].split(",").map((c) => c.trim()));
+        } catch (_) { return null; }
+      }
+
+      function openVisualPopup(graphPayload, exprText) {
+        dom.visualPopup.classList.add("active");
+        const matrixRows = parseMatrixFromExprText(exprText);
+
+        if (graphPayload && Array.isArray(graphPayload.traces) && graphPayload.traces.length && window.Plotly) {
+          dom.popupPlotContainer.classList.remove("hidden");
+          dom.popupMatrixContainer.classList.add("hidden");
+          dom.visualPopupTitle.textContent = graphPayload.title || "Function Graph";
+          dom.popupInfoCaption.textContent = `Domain window: [${graphPayload.xRange?.[0] ?? -10}, ${graphPayload.xRange?.[1] ?? 10}]`;
+          const layout = Object.assign({
+            autosize: true,
+            margin: { l: 48, r: 20, t: 32, b: 42 },
+            showlegend: graphPayload.traces.length > 1,
+            paper_bgcolor: "#1B1C20",
+            plot_bgcolor: "#17181B",
+            font: { color: "#E8E9EC", family: "JetBrains Mono, monospace", size: 12 },
+          }, graphPayload.layout || {});
+          Plotly.react(dom.popupPlotContainer, graphPayload.traces, layout, { responsive: true, displayModeBar: true });
+          return;
+        }
+
+        if (matrixRows) {
+          dom.popupPlotContainer.classList.add("hidden");
+          dom.popupMatrixContainer.classList.remove("hidden");
+          dom.visualPopupTitle.textContent = "Matrix Representation";
+          dom.popupInfoCaption.textContent = `Dimensions: ${matrixRows.length} × ${matrixRows[0]?.length || 0}`;
+          dom.popupMatrixContainer.innerHTML = `<div class="visual-matrix-grid">${
+            matrixRows.map((r) => `<div class="visual-matrix-row">${r.map((cell) => `<span>${cell}</span>`).join("")}</div>`).join("")
+          }</div>`;
+          return;
+        }
+
+        const vecMatch = (exprText || "").match(/^<([^>]+)>$/) || (exprText || "").match(/^vec\(([^)]+)\)$/i);
+        if (vecMatch) {
+          dom.popupPlotContainer.classList.add("hidden");
+          dom.popupMatrixContainer.classList.remove("hidden");
+          const comps = vecMatch[1].split(",").map((c) => parseFloat(c.trim()));
+          dom.visualPopupTitle.textContent = "Vector Components";
+          dom.popupInfoCaption.textContent = `Components: [${vecMatch[1]}]`;
+          dom.popupMatrixContainer.innerHTML = `<div class="visual-matrix-grid">${
+            comps.map((v, i) => `<div class="visual-matrix-row"><span>v${i + 1} = ${Number.isFinite(v) ? v : vecMatch[1].split(",")[i]}</span></div>`).join("")
+          }</div>`;
+          return;
+        }
+
+        dom.popupPlotContainer.classList.add("hidden");
+        dom.popupMatrixContainer.classList.remove("hidden");
+        dom.visualPopupTitle.textContent = "Visual Display";
+        dom.popupInfoCaption.textContent = "No plot or structured matrix/vector available for this expression.";
+        dom.popupMatrixContainer.innerHTML = `<span style="color:var(--text-muted);font-family:var(--font-mono);">Enter a function/equation in x (or a matrix/vector) and click COMPUTE.</span>`;
+      }
+
+      function zoomPopupRange(factor) {
+        const xMin = parseFloat(dom.xMinField.value);
+        const xMax = parseFloat(dom.xMaxField.value);
+        if (!Number.isFinite(xMin) || !Number.isFinite(xMax) || xMin >= xMax) return;
+        const center = (xMin + xMax) / 2;
+        const half = ((xMax - xMin) / 2) * factor;
+        dom.xMinField.value = Number((center - half).toFixed(4));
+        dom.xMaxField.value = Number((center + half).toFixed(4));
+        computeProblem(null, { graphOnly: true, openPopup: true });
+      }
+
+      async function saveBackendHistory(record) {
+        const entry = Object.assign({
+          folder_name: (dom.historyFolderInput.value || "General").trim() || "General",
+          created_at: new Date().toISOString(),
+        }, record);
+        state.history = [entry, ...state.history.filter((h) => h.id && h.id !== entry.id)].slice(0, 100);
+        if (!entry.id) entry.id = `local-${Date.now()}`;
+        if (!state.folders.includes(entry.folder_name)) state.folders.push(entry.folder_name);
+        try { localStorage.setItem("mactensor_history", JSON.stringify(state.history)); } catch (_) {}
+        try {
+          const resp = await fetch("/api/history", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry),
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.item) {
+              state.history = [data.item, ...state.history.filter((h) => h.id !== data.item.id && h.id !== entry.id)];
+              try { localStorage.setItem("mactensor_history", JSON.stringify(state.history)); } catch (_) {}
+            }
+          }
+        } catch (_) {}
+      }
+
+      async function deleteHistoryRecord(recId) {
+        state.history = state.history.filter((h) => h.id !== recId);
+        try { localStorage.setItem("mactensor_history", JSON.stringify(state.history)); } catch (_) {}
+        try { await fetch(`/api/history?id=${encodeURIComponent(recId)}`, { method: "DELETE" }); } catch (_) {}
+        await renderHistoryList();
+      }
+
+      async function renderHistoryList() {
+        const q = (dom.historySearchInput.value || "").trim().toLowerCase();
+        const folderSel = dom.historyFolderFilter.value || "all";
+        let items = [...state.history];
+        let folders = [...state.folders];
+
+        try {
+          const params = new URLSearchParams();
+          if (q) params.set("q", q);
+          if (folderSel && folderSel !== "all") params.set("folder", folderSel);
+          const resp = await fetch(`/api/history?${params.toString()}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (Array.isArray(data.items)) items = data.items;
+            if (Array.isArray(data.folders)) folders = Array.from(new Set(["General", ...folders, ...data.folders]));
+          }
+        } catch (_) {}
+
+        dom.historyFolderFilter.innerHTML = '<option value="all">All Folders</option>' + folders.map((f) => `<option value="${f}">${f}</option>`).join("");
+        if (folders.includes(folderSel)) dom.historyFolderFilter.value = folderSel;
+
+        const filtered = items.filter((it) => {
+          const matchFolder = folderSel === "all" || (it.folder_name || "General") === folderSel;
+          const hay = `${it.original_expression || ""} ${it.final_answer || ""} ${it.problem_type || ""}`.toLowerCase();
+          return matchFolder && (!q || hay.includes(q));
+        });
+
+        if (!filtered.length) {
+          dom.historyItemsList.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">No saved calculations found.</div>';
+          return;
+        }
+
+        dom.historyItemsList.innerHTML = "";
+        filtered.forEach((it) => {
+          const row = document.createElement("div");
+          row.className = "history-row";
+          row.innerHTML = `
+            <div class="history-row-main">
+              <div style="font-family:var(--font-mono);font-size:12.5px;font-weight:600;">${it.original_expression || ""}</div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);">${it.final_answer || ""}</div>
+            </div>
+            <div class="history-row-actions">
+              <span class="header-meta-chip">${it.folder_name || "General"}</span>
+              <button type="button" class="btn btn-sm history-del-btn" title="Delete entry">✕</button>
+            </div>
+          `;
+          row.querySelector(".history-row-main").addEventListener("click", () => {
+            dom.historyModal.classList.remove("active");
+            if (it.original_expression) setFormulaValue(it.original_expression);
+            applyResultPayload(it);
+          });
+          row.querySelector(".history-del-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteHistoryRecord(it.id);
+          });
+          dom.historyItemsList.appendChild(row);
+        });
+      }
+
+      function applyResultPayload(data) {
+        clearError();
+        const ptype = data.problem_type || "expression";
+        const op = data.selected_operation || data.operation || state.selectedOp || "auto";
+        const ansText = data.final_answer || "";
+        const ansLatex = data.final_latex || ansText;
+
+        state.lastAnswerText = ansText;
+        state.lastGraphPayload = data.graph || null;
+        state.lastParsedExpression = data.parsed_expression || data.original_expression || "";
+        state.lastProblemType = ptype;
+
+        dom.problemTypePill.textContent = ptype.replace(/_/g, " ");
+        dom.metaTypeTag.textContent = `Type: ${ptype}`;
+        dom.metaOpTag.textContent = `Op: ${op}`;
+        dom.metaInputTag.textContent = `Input: ${data.original_expression || nodesToSolverExpression() || "—"}`;
+
+        dom.headerProblemType.textContent = `${ptype.replace(/_/g, " ")} · ${op}`;
+        dom.headerAlgebraicAnswer.textContent = ansText.trim() || "—";
+        dom.headerAlgebraicAnswer.classList.toggle("empty", !ansText.trim());
+
+        renderKatexInto(dom.finalAnswerLatex, ansLatex, ansText);
+        dom.finalAnswerPlain.textContent = ansText;
+        renderOperations(data.available_operations, op);
+        renderSteps(data.steps || []);
+        renderConcepts(data.concepts || []);
+        renderWarnings(data.warnings || []);
+      }
+
+      async function computeProblem(forcedOp = null, opts = {}) {
+        if (state.isComputing) return;
+        const expr = nodesToSolverExpression();
+        if (!expr) { showError("Please enter a mathematical expression first."); return; }
+        clearError();
+        setComputingState(true);
+        try {
+          const op = forcedOp || state.selectedOp || "auto";
+          const graphOnly = Boolean(opts.graphOnly);
+          const resp = await fetch(graphOnly ? "/api/graph" : "/api/solve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(graphOnly ? {
+              expression: expr,
+              x_min: parseFloat(dom.xMinField.value) || -10,
+              x_max: parseFloat(dom.xMaxField.value) || 10,
+            } : {
+              expression: expr,
+              operation: op,
+              include_graph: true,
+              save_history: true,
+              folder_name: (dom.historyFolderInput.value || "General").trim() || "General",
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || data.success === false) { showError(data.error || "Unable to evaluate expression."); return; }
+
+          if (graphOnly) {
+            state.lastGraphPayload = data.graph || null;
+            if (opts.openPopup) openVisualPopup(state.lastGraphPayload, expr);
+            return;
+          }
+
+          applyResultPayload(data);
+          await saveBackendHistory(data.history_record || {
+            original_expression: data.original_expression || expr,
+            parsed_expression: data.parsed_expression || expr,
+            latex_expression: data.latex_expression || expr,
+            problem_type: data.problem_type || "expression",
+            operation: data.selected_operation || op,
+            final_answer: data.final_answer || "",
+            final_latex: data.final_latex || "",
+            steps: data.steps || [],
+            warnings: data.warnings || [],
+            graph: data.graph || null,
+          });
+          if (opts.openPopup) openVisualPopup(state.lastGraphPayload, expr);
+        } catch (err) {
+          showError(`Network or server error: ${err.message || err}`);
+        } finally {
+          setComputingState(false);
+        }
+      }
+
+      function bindCanvasEvents() {
+        dom.canvas.addEventListener("keydown", (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+            e.preventDefault();
+            if (e.shiftKey) redoEditor(); else undoEditor();
+            return;
+          }
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redoEditor(); return; }
+          if (e.key === "ArrowLeft") { e.preventDefault(); moveCursorBy(-1); return; }
+          if (e.key === "ArrowRight") { e.preventDefault(); moveCursorBy(1); return; }
+          if (e.key === "Backspace") { e.preventDefault(); handleBackspaceAtCursor(); return; }
+          if (e.key === "Enter") { e.preventDefault(); computeProblem(state.selectedOp || "auto"); return; }
+          if (e.key === "^") { e.preventDefault(); insertTemplateAtCursor("pow"); return; }
+          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            insertPlainTextAtCursor(e.key);
+          }
+        });
+
+        dom.canvas.addEventListener("copy", (e) => {
+          e.preventDefault();
+          if (e.clipboardData) {
+            e.clipboardData.setData("text/plain", nodesToSolverExpression());
+            e.clipboardData.setData("application/x-mactensor-template", serializeStructuredClipboard());
+          }
+          showToast("Copied expression");
+        });
+
+        dom.canvas.addEventListener("paste", (e) => {
+          e.preventDefault();
+          const tplData = e.clipboardData?.getData("application/x-mactensor-template");
+          insertPlainTextAtCursor(tplData || e.clipboardData?.getData("text/plain") || "");
+        });
+      }
+
+      dom.editorShell.addEventListener("click", () => dom.canvas.focus());
+      dom.tabBasicBtn.addEventListener("click", () => { state.activeTab = "Basic"; state.abcMode = false; renderKeyboardTab(); });
+      dom.tabAdvancedBtn.addEventListener("click", () => { state.activeTab = "Variables"; state.abcMode = false; renderKeyboardTab(); });
+      dom.tabFunctionsBtn.addEventListener("click", () => { state.activeTab = "Functions"; state.abcMode = false; renderKeyboardTab(); });
+      dom.tabCalculusBtn.addEventListener("click", () => { state.activeTab = "Calculus"; state.abcMode = false; renderKeyboardTab(); });
+
+      dom.separatorInsertBtn.addEventListener("click", () => stepOutAfterCurrentTemplate());
+      document.getElementById("clearEditorBtn").addEventListener("click", () => {
+        snapshotEditor();
+        state.rootSlot = makeSlotNode();
+        state.cursor = { slotId: state.rootSlot.id, textIndex: 0, pos: 0 };
+        renderVisualCanvas();
+        dom.canvas.focus();
+      });
+      dom.undoBtn.addEventListener("click", undoEditor);
+      dom.redoBtn.addEventListener("click", redoEditor);
+      dom.computeBtn.addEventListener("click", () => { state.selectedOp = "auto"; computeProblem("auto"); });
+
+      document.getElementById("simplifyQuickBtn").addEventListener("click", () => { state.selectedOp = "simplify"; computeProblem("simplify"); });
+      document.getElementById("factorQuickBtn").addEventListener("click", () => { state.selectedOp = "factor"; computeProblem("factor"); });
+      document.getElementById("expandQuickBtn").addEventListener("click", () => { state.selectedOp = "expand"; computeProblem("expand"); });
+
+      document.getElementById("visualPopupBtn").addEventListener("click", () => {
+        if (state.lastGraphPayload) {
+          openVisualPopup(state.lastGraphPayload, nodesToSolverExpression());
+        } else {
+          computeProblem(null, { graphOnly: true, openPopup: true });
+        }
+      });
+      document.getElementById("closeVisualPopupBtn").addEventListener("click", () => dom.visualPopup.classList.remove("active"));
+      document.getElementById("popupUpdateBtn").addEventListener("click", () => computeProblem(null, { graphOnly: true, openPopup: true }));
+      document.getElementById("popupZoomInBtn").addEventListener("click", () => zoomPopupRange(0.65));
+      document.getElementById("popupZoomOutBtn").addEventListener("click", () => zoomPopupRange(1.45));
+      document.getElementById("popupResetBtn").addEventListener("click", () => {
+        dom.xMinField.value = "-10";
+        dom.xMaxField.value = "10";
+        computeProblem(null, { graphOnly: true, openPopup: true });
+      });
+
+      document.getElementById("copyAnswerBtn").addEventListener("click", () => copyTextSafe(state.lastAnswerText || dom.finalAnswerPlain.textContent || "", "Copied final answer"));
+      document.getElementById("dataLoadBtn").addEventListener("click", () => {
+        dom.dataLoadOutputBox.textContent = nodesToSolverExpression() || "(empty)";
+        dom.dataLoadModal.classList.add("active");
+      });
+      document.getElementById("closeDataLoadBtn").addEventListener("click", () => dom.dataLoadModal.classList.remove("active"));
+      document.getElementById("copyDataLoadBtn").addEventListener("click", () => copyTextSafe(nodesToSolverExpression(), "Copied plain expression"));
+      document.getElementById("copyStructuredDataLoadBtn").addEventListener("click", () => copyTextSafe(serializeStructuredClipboard(), "Copied template JSON"));
+
+      document.getElementById("historyToggleBtn").addEventListener("click", async () => {
+        dom.historyModal.classList.add("active");
+        await renderHistoryList();
+      });
+      document.getElementById("closeHistoryBtn").addEventListener("click", () => dom.historyModal.classList.remove("active"));
+      document.getElementById("clearHistoryBtn").addEventListener("click", async () => {
+        state.history = [];
+        try { localStorage.removeItem("mactensor_history"); } catch (_) {}
+        try { await fetch("/api/history?all=1", { method: "DELETE" }); } catch (_) {}
+        await renderHistoryList();
+      });
+      dom.historySearchInput.addEventListener("input", renderHistoryList);
+      dom.historyFolderFilter.addEventListener("change", renderHistoryList);
+
+      syncHistoryButtons();
+      renderKeyboardTab();
+      renderOperations([], "auto");
+      renderVisualCanvas();
+    })();
+  </script>
+  {% endraw %}
+</body>
+</html>

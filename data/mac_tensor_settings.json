@@ -1,0 +1,20 @@
+{
+  "appName": "Mac Tensor",
+  "angleMode": "radians",
+  "decimalPrecision": 6,
+  "answerMode": "auto",
+  "stepDetailLevel": "detailed",
+  "showVerification": true,
+  "showDomainWarnings": true,
+  "implicitMultiplication": true,
+  "graphGrid": true,
+  "graphShowExtrema": true,
+  "showExamples": false,
+  "calculationTimeoutSec": 8,
+  "maxExpressionLength": 2000,
+  "showConcepts": true,
+  "showSolution": true,
+  "autoSaveHistory": true,
+  "compactDensity": false,
+  "copyFormat": "symbolic"
+}
